@@ -1,0 +1,45 @@
+name: BankSystem CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    # 1. Khai báo chiến lược Matrix
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    # 2. Sử dụng biến matrix cho môi trường chạy
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Maven Build, Test and Verify
+        run: mvn clean verify
+      - name: Upload JaCoCo Coverage Report
+        if: always() # Dùng always() để lưu báo cáo kể cả khi build fail (do chưa đạt 80%)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report-${{ matrix.os }}
+          path: target/site/jacoco/
+
+      - name: Upload JAR Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          # Nối thêm tên OS vào artifact để không bị ghi đè lên nhau
+          name: banksystem-artifact-${{ matrix.os }}
+          path: target/*.jar
